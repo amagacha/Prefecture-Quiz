@@ -19,6 +19,18 @@ let answered = false;
 
 
 // ========================================
+// 出題順
+// ========================================
+
+// 現在の1周分の出題順を保存
+let questionQueue = [];
+
+
+// 現在、何問目まで出題したか
+let queueIndex = 0;
+
+
+// ========================================
 // ローカルストレージ
 // ========================================
 
@@ -118,6 +130,57 @@ async function loadQuestions() {
 
 
     createDropdown();
+
+
+    // 問題をシャッフルして出題順を作る
+    createQuestionQueue();
+
+}
+
+
+// ========================================
+// 出題順を作る
+// ========================================
+
+function createQuestionQueue() {
+
+    // questionsをコピーする
+    questionQueue =
+        [...questions];
+
+
+    // Fisher-Yatesシャッフル
+    for (
+        let i =
+            questionQueue.length - 1;
+
+        i > 0;
+
+        i--
+    ) {
+
+        const randomIndex =
+            Math.floor(
+                Math.random() *
+                (i + 1)
+            );
+
+
+        [
+            questionQueue[i],
+            questionQueue[randomIndex]
+        ] =
+        [
+            questionQueue[randomIndex],
+            questionQueue[i]
+        ];
+
+    }
+
+
+    // 出題位置を最初に戻す
+    queueIndex =
+        0;
 
 }
 
@@ -430,13 +493,32 @@ function newQuestion() {
     );
 
 
+    // ========================================
+    // 出題順がなくなったら新しく作る
+    // ========================================
+
+    if (
+        queueIndex >=
+        questionQueue.length
+    ) {
+
+        createQuestionQueue();
+
+    }
+
+
+    // ========================================
+    // シャッフル済みの順番から問題を取得
+    // ========================================
+
     currentQuestion =
-        questions[
-            Math.floor(
-                Math.random() *
-                questions.length
-            )
+        questionQueue[
+            queueIndex
         ];
+
+
+    // 次の問題に進める
+    queueIndex++;
 
 
     const target =
@@ -625,7 +707,7 @@ function answerQuestion() {
                 "score"
             )
             .textContent =
-            score;
+        score;
 
 
         result.textContent =
@@ -700,7 +782,17 @@ function saveProgress() {
 
 
         answered:
-            answered
+            answered,
+
+
+        // 出題順も保存
+        questionQueue:
+            questionQueue,
+
+
+        // 現在の出題位置も保存
+        queueIndex:
+            queueIndex
 
     };
 
@@ -768,6 +860,59 @@ function loadProgress() {
 
         answered =
             progress.answered;
+
+
+        // ========================================
+        // 出題順を復元
+        // ========================================
+
+        if (
+            Array.isArray(
+                progress.questionQueue
+            )
+        ) {
+
+
+            questionQueue =
+                progress.questionQueue;
+
+
+        }
+
+
+        else {
+
+
+            // 古い保存データの場合
+            createQuestionQueue();
+
+        }
+
+
+        // ========================================
+        // 出題位置を復元
+        // ========================================
+
+        if (
+            typeof progress.queueIndex ===
+            "number"
+        ) {
+
+
+            queueIndex =
+                progress.queueIndex;
+
+        }
+
+
+        else {
+
+
+            // 古い保存データの場合
+            queueIndex =
+                0;
+
+        }
 
 
         const target =
@@ -841,6 +986,43 @@ function loadProgress() {
                 )
                 .style.display =
                 "block";
+
+        }
+
+
+        else {
+
+
+            document
+                .getElementById(
+                    "answer"
+                )
+                .disabled =
+                false;
+
+
+            document
+                .getElementById(
+                    "comboButton"
+                )
+                .disabled =
+                false;
+
+
+            document
+                .getElementById(
+                    "answerButton"
+                )
+                .style.display =
+                "block";
+
+
+            document
+                .getElementById(
+                    "nextButton"
+                )
+                .style.display =
+                "none";
 
         }
 
